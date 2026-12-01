@@ -65,6 +65,8 @@ claude mcp add --transport http application-tracker https://applicationtracker.t
 
 There are no delete tools. Connected apps and tokens can be disconnected at any time in Settings.
 
+**Sync from email.** The connector also includes a ready-made prompt, **Sync from email**, in Claude's prompt menu (the **+** button in claude.ai, or `/` in Claude Code). Claude reads your recent job emails with your own email connector (Gmail, Outlook, or another), matches them to your applications, and shows a table of proposed updates (assessments, interviews, rejections, offers, and applications missing from the tracker). Nothing changes until you approve it. The tracker itself never reads your email, so you need an email connector added in Claude for this to work.
+
 | Consent screen | Settings |
 |---|---|
 | ![Consent screen](docs/consent.png) | ![Claude settings](docs/connect-claude.png) |
