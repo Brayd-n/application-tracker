@@ -3,3 +3,20 @@ body { max-width: 720px; margin: 0 auto; padding: 2rem 1rem 4rem; font: 16px/1.6
 a { color: #2f6f4f; }
 h1 { font-size: 1.7rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
 @media (prefers-color-scheme: dark) { body { background: #121614; color: #e4e9e5; } a { color: #5fb487; } }
+
+/* OAuth consent page */
+body.consent { max-width: 460px; padding-top: 12vh; }
+.consent main { background: #fff; border: 1px solid #e1e5e2; border-radius: 14px; padding: 2rem; box-shadow: 0 1px 3px rgb(16 24 20 / 0.08), 0 4px 12px rgb(16 24 20 / 0.05); }
+.consent h1 { font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 0.25rem; }
+.consent .who, .consent .fine { color: #5d6963; font-size: 0.9rem; }
+.consent .scopes { padding-left: 1.2rem; margin: 1.25rem 0; }
+.consent .buttons { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.5rem; }
+.consent button { font: inherit; font-weight: 500; height: 38px; padding: 0 1.1rem; border-radius: 8px; border: 1px solid #cdd3cf; background: #fff; color: inherit; cursor: pointer; }
+.consent button.primary { background: #17694a; border-color: #17694a; color: #fff; }
+.consent-logo { display: block; }
+@media (prefers-color-scheme: dark) {
+  .consent main { background: #161b18; border-color: #262e2a; box-shadow: none; }
+  .consent .who, .consent .fine { color: #9aa69f; }
+  .consent button { background: #1c2320; border-color: #34403a; }
+  .consent button.primary { background: #4fb386; border-color: #4fb386; color: #08140e; }
+}

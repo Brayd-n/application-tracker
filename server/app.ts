@@ -10,6 +10,8 @@ import type pg from 'pg';
 import { authRoutes, requireUser, type AuthConfig } from './auth.ts';
 import { AutofillError, autofill } from './autofill.ts';
 import { disconnectGmail, gmailApiRoutes, gmailAuthRoutes } from './gmail.ts';
+import { INTERNAL_HEADER, INTERNAL_SECRET, mcpRoutes } from './mcp.ts';
+import { oauthRoutes, tokenApiRoutes } from './oauth.ts';
 import { MAX_UPLOAD_BYTES, UploadError, safeFilename, sanitize } from './uploads.ts';
 
 export type Config = AuthConfig & { uploadDir: string; webDir?: string; userQuotaBytes?: number; tokenKey?: Buffer };
@@ -79,11 +81,20 @@ export function buildApp(pool: pg.Pool, cfg: Config) {
   const fileOf = (userId: string, id: string) => path.join(cfg.uploadDir, userId, id);
 
   app.register(cookie);
-  app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
+  // MCP tool calls re-enter the API in-process; those are already counted against /mcp's own limit.
+  app.register(rateLimit, { max: 300, timeWindow: '1 minute', allowList: (req) => req.headers[INTERNAL_HEADER] === INTERNAL_SECRET });
+  // OAuth token requests and the consent form are form-encoded.
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 65536 }, (_req, body, done) =>
+    done(null, Object.fromEntries(new URLSearchParams(body as string))),
+  );
   app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 0 } });
 
   // CSRF: session cookies are SameSite=Lax, and every state-changing request must also come from our own origin.
+  // Exempt: requests carrying an Authorization header (cookies are then ignored, see requireUser) and the
+  // OAuth/MCP endpoints, which apps call from their own servers and which never use cookies.
+  const NO_COOKIE_ENDPOINTS = new Set(['/oauth/token', '/oauth/register', '/oauth/revoke', '/mcp']);
   app.addHook('onRequest', async (req, reply) => {
+    if (req.headers.authorization !== undefined || NO_COOKIE_ENDPOINTS.has(req.url.split('?')[0])) return;
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== cfg.origin) {
       return reply.code(403).send({ error: 'Cross-site request blocked.' });
     }
@@ -100,6 +111,8 @@ export function buildApp(pool: pg.Pool, cfg: Config) {
 
   authRoutes(app, pool, cfg);
   gmailAuthRoutes(app, pool, cfg);
+  oauthRoutes(app, pool, cfg);
+  mcpRoutes(app, pool, cfg);
   app.get('/healthz', async () => ({ ok: true }));
 
   // Everything under /api needs a signed-in user, and every query below is scoped to req.user.id.
@@ -108,6 +121,7 @@ export function buildApp(pool: pg.Pool, cfg: Config) {
 
     api.get('/me', async (req) => req.user);
     gmailApiRoutes(api, pool, cfg);
+    tokenApiRoutes(api, pool);
 
     api.get('/applications', async (req) => {
       const { rows } = await pool.query(

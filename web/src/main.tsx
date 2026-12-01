@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import { api, gmailLink, shortDate, UserContext, type Email, type User } from './api.ts';
 import { Overview } from './Overview.tsx';
 import { Detail } from './Detail.tsx';
+import { Integrations } from './Integrations.tsx';
 import './styles.css';
 
 
@@ -245,6 +246,8 @@ function Account({ user }: { user: User }) {
           </div>
         )}
       </section>}
+
+      <Integrations />
 
       <section className="panel">
         <h2>Your data</h2>
